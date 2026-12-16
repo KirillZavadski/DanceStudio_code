@@ -73,19 +73,19 @@ def login(user_data: UserLogin, db=Depends(get_db)):
 @app.get("/groups")
 def get_all_groups(db=Depends(get_db)):
     cursor = db.cursor(dictionary=True)
-    cursor.execute("SELECT * FROM 'groups'")
+    cursor.execute("SELECT * FROM `groups`")
     return {"groups": cursor.fetchall()}
 
 @app.get("/groups/teacher/{teacher_id}")
 def get_teacher_groups(teacher_id: int, db=Depends(get_db)):
     cursor = db.cursor(dictionary=True)
-    cursor.execute("SELECT * FROM 'groups' WHERE teacher_id = %s", (teacher_id,))
+    cursor.execute("SELECT * FROM `groups` WHERE teacher_id = %s", (teacher_id,))
     return {"groups": cursor.fetchall()}
 
 @app.get("/groups/student/{user_id}")
 def get_student_group(user_id: int, db=Depends(get_db)):
     cursor = db.cursor(dictionary=True)
-    cursor.execute("SELECT g.* FROM 'groups' g JOIN students s ON g.id = s.group_id WHERE s.user_id = %s LIMIT 1", (user_id,))
+    cursor.execute("SELECT g.* FROM `groups` g JOIN students s ON g.id = s.group_id WHERE s.user_id = %s LIMIT 1", (user_id,))
     group = cursor.fetchone()
     return {"group": group}
 
@@ -110,7 +110,7 @@ def create_group(group: GroupCreate, db=Depends(get_db)):
         else:
             teacher_id = teacher['id']
 
-        cursor.execute("INSERT INTO 'groups' (name, teacher_id, teacher_name, age_group) VALUES (%s, %s, %s, %s)", 
+        cursor.execute("INSERT INTO `groups` (name, teacher_id, teacher_name, age_group) VALUES (%s, %s, %s, %s)", 
                        (group.name, teacher_id, group.teacher_name, group.age_group))
         db.commit()
         return {"message": f"Группа создана!{login_message}"}
@@ -121,7 +121,7 @@ def create_group(group: GroupCreate, db=Depends(get_db)):
 @app.delete("/groups/{group_id}")
 def delete_group(group_id: int, db=Depends(get_db)):
     cursor = db.cursor()
-    cursor.execute("DELETE FROM 'groups' WHERE id = %s", (group_id,))
+    cursor.execute("DELETE FROM `groups` WHERE id = %s", (group_id,))
     db.commit()
     return {"message": "Группа удалена"}
 
@@ -243,7 +243,7 @@ def get_month_schedule(group_id: int, db=Depends(get_db)):
 @app.get("/report/{group_id}")
 def get_report(group_id: int, db=Depends(get_db)):
     cursor = db.cursor(dictionary=True)
-    cursor.execute("SELECT name, teacher_name FROM 'groups' WHERE id = %s", (group_id,))
+    cursor.execute("SELECT name, teacher_name FROM `groups` WHERE id = %s", (group_id,))
     group_info = cursor.fetchone()
     today = date.today()
     cursor.execute("SELECT COUNT(*) as count FROM schedule WHERE group_id = %s AND date <= %s", (group_id, today))
