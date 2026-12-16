@@ -1,31 +1,23 @@
-FROM node:20-alpine AS frontend-builder
-
-WORKDIR /frontend
-
-ARG EXPO_PUBLIC_API_URL=
-ENV EXPO_PUBLIC_API_URL=$EXPO_PUBLIC_API_URL
-
-COPY dance_app/package.json dance_app/package-lock.json ./
-RUN npm ci
-
-COPY dance_app/ ./
-RUN npx expo export --platform web
-
-
 FROM python:3.12-slim
-
-WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PORT=8000
+    PIP_NO_CACHE_DIR=1
 
-COPY dance_studio_project/requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+WORKDIR /app
 
-COPY dance_studio_project/ ./
-COPY --from=frontend-builder /frontend/dist ./web_dist
+# Зависимости для сборки/работы Python-пакетов при необходимости
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    default-libmysqlclient-dev \
+    pkg-config \
+    && rm -rf /var/lib/apt/lists/*
 
-EXPOSE 8000
+COPY dance_studio_project/requirements.txt ./requirements.txt
+RUN pip install --upgrade pip && pip install -r requirements.txt
+
+COPY dance_studio_project/ ./dance_studio_project/
+
+WORKDIR /app/dance_studio_project
 
 CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]
